@@ -95,8 +95,13 @@ const videos = [...data.videos, ...fresh].map((v) => {
     headline: v.headline || cleanTitle(v.title),
     placeLabel: pl.length ? pl.map((p) => p.label).join(" · ") : v.placeLabel || "",
     thumb: thumbFor(v.id, false),
-    vthumb: thumbFor(v.id, v.kind === "short"),
-    yt: v.kind === "short" ? `https://www.youtube.com/shorts/${v.id}` : `https://www.youtube.com/watch?v=${v.id}`,
+    vthumb: thumbFor(v.id, v.kind === "short" || !!v.vertical),
+    yt: v.video ? v.video : v.kind === "short" ? `https://www.youtube.com/shorts/${v.id}` : `https://www.youtube.com/watch?v=${v.id}`,
+    // A self-hosted video ("video": MP4 URL) plays on the page instead of a YouTube embed.
+    self: !!v.video,
+    watchLabel: v.video ? "Watch the video" : "Watch on YouTube",
+    comment: v.video ? site.youtube : v.kind === "short" ? `https://www.youtube.com/shorts/${v.id}` : `https://www.youtube.com/watch?v=${v.id}`,
+    og: v.video ? `${site.url}${thumbFor(v.id, false)}` : `https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg`,
     label: { guide: "Price guide", pick: "Local pick", spotlight: "Business Spotlight", short: "Short" }[v.kind],
   };
 }).sort((a, b) => b.published.localeCompare(a.published));
@@ -206,6 +211,7 @@ ${body}
 <script>
 document.querySelector('.menu-toggle').addEventListener('click',function(){var n=document.getElementById('nav');var o=n.classList.toggle('open');this.setAttribute('aria-expanded',o)});
 document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){var t=document.getElementById(b.dataset.copy).textContent;navigator.clipboard.writeText(t).then(function(){var l=b.textContent;b.textContent='Copied';setTimeout(function(){b.textContent=l},1600)})})});
+document.querySelectorAll('[data-seek]').forEach(function(a){a.addEventListener('click',function(e){var p=document.querySelector('#video video');if(!p)return;e.preventDefault();p.currentTime=+a.dataset.seek;p.play();p.scrollIntoView({behavior:'smooth',block:'center'})})});
 document.querySelectorAll('[data-yt]').forEach(function(b){b.addEventListener('click',function(){var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+b.dataset.yt+'?autoplay=1&rel=0';f.title=b.getAttribute('aria-label');f.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';f.allowFullscreen=true;b.replaceWith(f)})});
 </script>
 </body>
@@ -217,7 +223,7 @@ const ytIcon = `<svg class="yt-ico" viewBox="0 0 24 24" aria-hidden="true"><path
 const orgLd = { "@context": "https://schema.org", "@type": "Organization", name: site.name, url: site.url, logo: site.url + "/img/icon-512.png", sameAs: [site.youtube] };
 const crumbsLd = (items) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map(([name, url], i) => ({ "@type": "ListItem", position: i + 1, name, item: site.url + url })) });
 const crumbsHtml = (items) => `<ol class="crumbs">${items.map(([n, u], i) => `<li>${i === items.length - 1 ? esc(n) : `<a href="${u}">${esc(n)}</a>`}</li>`).join("")}</ol>`;
-const videoLd = (v) => ({ "@context": "https://schema.org", "@type": "VideoObject", name: v.title, description: (v.parsed.intro[0] || v.headline).slice(0, 500), thumbnailUrl: `https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg`, uploadDate: v.published, embedUrl: `https://www.youtube.com/embed/${v.id}`, contentUrl: v.yt, ...(v.duration ? { duration: "PT" + v.duration.replace(/^(\d+):(\d+)$/, "$1M$2S") } : {}) });
+const videoLd = (v) => ({ "@context": "https://schema.org", "@type": "VideoObject", name: v.title, description: (v.parsed.intro[0] || v.headline).slice(0, 500), thumbnailUrl: v.og, uploadDate: v.published, ...(v.self ? {} : { embedUrl: `https://www.youtube.com/embed/${v.id}` }), contentUrl: v.yt, ...(v.duration ? { duration: "PT" + v.duration.replace(/^(\d+):(\d+)$/, "$1M$2S") } : {}) });
 
 // ---------- components ----------
 const waves = `<svg class="waves" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70c180-40 360-40 540 0s360 40 540 0 270-40 360-20v110H0z" fill="#7fd6cc" opacity=".55"/><path d="M0 100c200-36 420-30 640 4s440 34 800-18v54H0z" fill="#ffd3a1" opacity=".8"/><path d="M0 118c260-20 520-14 760 6s460 14 680-8v24H0z" fill="#2cb6bd" opacity=".35"/></svg>`;
@@ -226,7 +232,9 @@ const accent = `<span class="accent" aria-hidden="true"></span>`;
 const pills = (v) => (v.price ? `<span class="pill pill-price">${esc(v.price)}</span>` : "") + `<span class="pill pill-year">${v.published.slice(0, 4)}</span>`;
 const placeLine = (v) => [v.placeLabel, v.topic].filter(Boolean).join(" · ");
 
-const videoFrame = (v, cls = "") => `<div class="video-frame ${cls}" id="video"><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0" title="${esc(v.title)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>${pinSvg("vf-" + v.id, "frame-pin")}</div>`;
+const videoFrame = (v, cls = "") => v.self
+  ? `<div class="video-frame ${cls}${v.vertical ? " frame-tall" : ""}" id="video"><div class="video${v.vertical ? " video-tall" : ""}"><video controls playsinline preload="metadata" poster="${v.vertical ? v.vthumb : v.thumb}" title="${esc(v.title)}"><source src="${esc(v.video)}" type="video/mp4"></video></div>${pinSvg("vf-" + v.id, "frame-pin")}</div>`
+  : `<div class="video-frame ${cls}" id="video"><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0" title="${esc(v.title)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>${pinSvg("vf-" + v.id, "frame-pin")}</div>`;
 
 const card = (v) => `<a class="card" href="${v.url}">
   <div class="card-thumb"><img src="${v.thumb}" alt="" loading="lazy" width="640" height="360"><span class="play" aria-hidden="true"></span>${v.duration ? `<span class="dur">${v.duration}</span>` : ""}</div>
@@ -294,7 +302,7 @@ function renderSections(v, skip) {
     return head + body + (s.foot.length ? `<p class="foot">${s.foot.map(money).join(" ")}</p>` : "");
   }).join("\n");
 }
-const chaptersBlock = (v) => v.parsed.chapters.length ? `<details class="chapters"><summary>In this video: ${plural(v.parsed.chapters.length, "chapter")}</summary><ol>${v.parsed.chapters.map(([t, l]) => `<li><a href="https://www.youtube.com/watch?v=${v.id}&amp;t=${toSec(t)}s" rel="noopener" target="_blank"><span class="ts">${t}</span>${esc(l)}</a></li>`).join("")}</ol></details>` : "";
+const chaptersBlock = (v) => v.parsed.chapters.length ? `<details class="chapters"><summary>In this video: ${plural(v.parsed.chapters.length, "chapter")}</summary><ol>${v.parsed.chapters.map(([t, l]) => `<li><a href="${v.self ? `#video" data-seek="${toSec(t)}` : `https://www.youtube.com/watch?v=${v.id}&amp;t=${toSec(t)}s" rel="noopener" target="_blank`}"><span class="ts">${t}</span>${esc(l)}</a></li>`).join("")}</ol></details>` : "";
 
 // The "give them a shout" card for the business a video names.
 function bizCard(v, heading = "Give them a shout") {
@@ -476,7 +484,7 @@ function guidePage(v) {
       ${v.topic ? `<p class="subline">${esc(placeLine(v))}</p>` : ""}
       ${accent}
       <div class="hero-pills">${v.kind === "pick" && v.parsed.pick ? `<span class="pill pill-price">Top pick: ${esc(v.parsed.pick)}</span><span class="pill pill-year">${v.published.slice(0, 4)}</span>` : pills(v)}</div>
-      <p class="meta">Published ${fmtDate(v.published)}${v.duration ? ` · ${v.duration} video` : ""} · <a href="${v.yt}" rel="noopener" target="_blank">Watch on YouTube</a></p>
+      <p class="meta">Published ${fmtDate(v.published)}${v.duration ? ` · ${v.duration} video` : ""} · <a href="${v.yt}" rel="noopener" target="_blank">${v.watchLabel}</a></p>
     </div>
     <div class="hero-media">${videoFrame(v)}</div>
   </div>
@@ -506,7 +514,7 @@ function guidePage(v) {
         <div class="row"><dt>Published</dt><dd>${fmtDate(v.published)}</dd></div>
         ${v.duration ? `<div class="row"><dt>Video</dt><dd>${v.duration}</dd></div>` : ""}
       </dl>
-      <div class="cta"><a class="btn btn-navy" href="${v.yt}" rel="noopener" target="_blank">${ytIcon} Watch on YouTube</a>${(v.parsed.cta?.phone || v.biz?.phone) ? `<a class="btn btn-primary" href="${telHref(v.parsed.cta?.phone || v.biz.phone)}">Call ${esc(v.business || "")}</a>` : ""}</div>
+      <div class="cta"><a class="btn btn-navy" href="${v.yt}" rel="noopener" target="_blank">${v.self ? "" : ytIcon + " "}${v.watchLabel}</a>${(v.parsed.cta?.phone || v.biz?.phone) ? `<a class="btn btn-primary" href="${telHref(v.parsed.cta?.phone || v.biz.phone)}">Call ${esc(v.business || "")}</a>` : ""}</div>
     </aside>
   </div>
 </section>
@@ -515,7 +523,7 @@ ${band}`;
   const desc = v.kind === "pick"
     ? `${v.headline} Our ${YEAR} pick is ${v.parsed.pick || v.business}. Watch the video and read the breakdown.`
     : `${v.headline} (${YEAR}): ${v.range || v.price || ""}. Watch the Local Vibe Check video, see every price tier, and find ${v.business ? v.business : "a local business"} to call.`;
-  return layout({ title: `${v.headline} (${YEAR}) | ${site.name}`, description: desc, canonical: v.url, body, ogImage: `https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg`, active: "/guides/", jsonld: [crumbsLd(trail), videoLd(v)] });
+  return layout({ title: `${v.headline} (${YEAR}) | ${site.name}`, description: desc, canonical: v.url, body, ogImage: v.og, active: "/guides/", jsonld: [crumbsLd(trail), videoLd(v)] });
 }
 
 function spotlightIndex() {
@@ -532,7 +540,7 @@ function spotlightIndex() {
     <img src="${s.thumb}" alt="" width="640" height="360" loading="lazy">
     <div><span class="card-meta">${esc(s.placeLabel)} · ${fmtDate(s.published)}</span><h2>${esc(s.biz?.legalName || s.headline)}</h2><p>${esc(s.parsed.intro[0] || "")}</p><span class="pill pill-pass">${checkDot} Vibe check: passed</span></div>
   </a>`).join("")}
-  <div class="nominate"><h2>Know a business that deserves a Local Vibe Check?</h2><p>Tell us in the comments on any of our videos. We read them all.</p><a class="btn btn-primary" href="${spotlights[0] ? spotlights[0].yt : site.youtube}" rel="noopener" target="_blank">Comment on YouTube</a></div>
+  <div class="nominate"><h2>Know a business that deserves a Local Vibe Check?</h2><p>Tell us in the comments on any of our videos. We read them all.</p><a class="btn btn-primary" href="${spotlights[0] ? spotlights[0].comment : site.youtube}" rel="noopener" target="_blank">Comment on YouTube</a></div>
 </div></section>
 ${band}`;
   return layout({ title: `Business Spotlight | ${site.name}`, description: `The Local Vibe Check Business Spotlight series: ${spotlights.map((s) => s.business || s.headline).join(", ")}.`, canonical: "/spotlight/", body, active: "/spotlight/", jsonld: [crumbsLd(trail)] });
@@ -560,7 +568,7 @@ function spotlightPage(v) {
       ${awardStamp()}
       <div class="spot-name">${b.logo ? `<img src="${b.logo}" alt="" width="72" height="72">` : ""}<h1>${esc(name)}</h1></div>
       ${locs.length ? `<p class="spot-locs">${pinSvg("sl-pin", "inline-pin")} ${plural(locs.length, "location")}: ${esc(locs.map((l) => l.label).join(", "))}</p>` : ""}
-      <p class="meta">Published ${fmtDate(v.published)}${v.duration ? ` · ${v.duration} video` : ""} · <a href="${v.yt}" rel="noopener" target="_blank">Watch on YouTube</a></p>
+      <p class="meta">Published ${fmtDate(v.published)}${v.duration ? ` · ${v.duration} video` : ""} · <a href="${v.yt}" rel="noopener" target="_blank">${v.watchLabel}</a></p>
     </div>
     <div class="hero-media">${videoFrame(v, "frame-dark")}</div>
   </div>
@@ -594,7 +602,7 @@ function spotlightPage(v) {
       ${embedBlock("code-seal", "Award seal", "The round seal, for websites, socials and print.", files.seal, sealTitle, v.url, 200, 200)}
       ${embedBlock("code-bar", "Footer badge", "A horizontal version for website footers and email signatures.", files.bar, sealTitle, v.url, 300, 83)}` : ""}
       ${v.parsed.notes.length ? `<div class="notice" role="note">${v.parsed.notes.map((n) => `<p>${esc(n)}</p>`).join("")}</div>` : ""}
-      ${v.parsed.nominate ? `<div class="nominate"><h2>Know a business that deserves a Local Vibe Check?</h2><p>Tell us in the comments on the video.</p><a class="btn btn-primary" href="${v.yt}" rel="noopener" target="_blank">Comment on YouTube</a></div>` : ""}
+      ${v.parsed.nominate ? `<div class="nominate"><h2>Know a business that deserves a Local Vibe Check?</h2><p>Tell us in the comments on ${v.self ? "any of our videos" : "the video"}.</p><a class="btn btn-primary" href="${v.comment}" rel="noopener" target="_blank">Comment on YouTube</a></div>` : ""}
     </article>
     <aside class="facts" aria-label="Business facts">
       <dl>
@@ -606,7 +614,7 @@ function spotlightPage(v) {
         <div class="row"><dt>Spotlight</dt><dd>${fmtDate(v.published)}</dd></div>
         ${v.award ? `<div class="row"><dt>Award</dt><dd><a href="#award">Vibe check: passed</a></dd></div>` : ""}
       </dl>
-      <div class="cta"><a class="btn btn-navy" href="${v.yt}" rel="noopener" target="_blank">${ytIcon} Watch on YouTube</a>${b.phone ? `<a class="btn btn-primary" href="${telHref(b.phone)}">Call ${esc(b.phone)}</a>` : ""}${b.youtube ? `<a class="btn btn-outline" href="${esc(b.youtube)}" rel="noopener" target="_blank">Their YouTube channel</a>` : ""}</div>
+      <div class="cta"><a class="btn btn-navy" href="${v.yt}" rel="noopener" target="_blank">${v.self ? "" : ytIcon + " "}${v.watchLabel}</a>${b.phone ? `<a class="btn btn-primary" href="${telHref(b.phone)}">Call ${esc(b.phone)}</a>` : ""}${b.youtube ? `<a class="btn btn-outline" href="${esc(b.youtube)}" rel="noopener" target="_blank">Their YouTube channel</a>` : ""}</div>
     </aside>
   </div>
 </section>
@@ -614,7 +622,7 @@ ${guides.some((g) => g.business === v.business) ? `<section class="section secti
 ${band}`;
   const ld = [crumbsLd(trail), videoLd(v)];
   if (b.website) ld.push({ "@context": "https://schema.org", "@type": b.schemaType || "GeneralContractor", name, url: b.website, telephone: b.phone, ...(locs.filter((l) => /\d/.test(l.address)).length ? { address: locs.filter((l) => /\d/.test(l.address)).map((l) => l.address) } : {}), ...(v.award ? { award: `Vibe Check: Passed, Local Vibe Check Business Spotlight ${YEAR}` } : {}) });
-  return layout({ title: `Business Spotlight: ${name} | ${site.name}`, description: `${name}: ${(v.parsed.intro[0] || "").replace(/\s+On this Local Vibe Check.*$/, "")} Watch the Local Vibe Check Business Spotlight. Vibe check: passed.`, canonical: v.url, body, ogImage: `https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg`, active: "/spotlight/", jsonld: ld });
+  return layout({ title: `Business Spotlight: ${name} | ${site.name}`, description: `${name}: ${(v.parsed.intro[0] || "").replace(/\s+On this Local Vibe Check.*$/, "")} Watch the Local Vibe Check Business Spotlight. Vibe check: passed.`, canonical: v.url, body, ogImage: v.og, active: "/spotlight/", jsonld: ld });
 }
 
 function awardPage() {
