@@ -89,5 +89,12 @@
     "abbr": "CA",
     "region": "Conejo Valley",
     "blurb": "1960s to 1980s ranch and tract houses in Thousand Oaks and Newbury Park, with solid bones and dated kitchens."
+  },
+  "laguna-beach-ca": {
+    "name": "Laguna Beach",
+    "state": "California",
+    "abbr": "CA",
+    "region": "Orange County",
+    "blurb": "A beach town with a walkable downtown of galleries and independent shops around Forest Avenue."
   }
 }

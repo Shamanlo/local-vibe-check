@@ -151,5 +151,29 @@
     "email": "info@kitchenremodelingthousandoaks.com",
     "hours": "Mon–Sat, 8 AM – 6 PM",
     "serves": "Thousand Oaks, including Newbury Park, North Ranch and Lynn Ranch"
+  },
+  "Loomey's Toys": {
+    "type": "Toy store",
+    "summary": "Your neighborhood toy store dedicated to inspiring imagination through thoughtfully curated toys, meaningful gifts, and exceptional service.",
+    "website": "https://loomeystoys.com/",
+    "phone": "(949) 715-8180",
+    "hours": "Mon–Tue & Thu–Fri, 11 AM – 6 PM · Sat, 9:30 AM – 5 PM · Sun, 10 AM – 3 PM · Closed Wednesdays",
+    "locations": [
+      {
+        "label": "Laguna Beach",
+        "address": "381 Forest Ave. #100A, Laguna Beach, CA 92651"
+      }
+    ],
+    "serves": "Laguna Beach",
+    "logo": "/img/biz/loomeys-toys.png",
+    "services": [
+      "Complimentary gift wrapping",
+      "Personal shopping",
+      "Curbside pickup",
+      "Gift curation",
+      "Toys, books, games & gifts"
+    ],
+    "ctaLabel": "Come say hello",
+    "schemaType": "ToyStore"
   }
 }

@@ -579,7 +579,7 @@ function spotlightPage(v) {
       ${locs.length ? `<h2>Locations</h2><div class="locs">${locs.map((l) => `<div class="loc">${pinSvg("lc-" + slugify(l.label), "pin")}<div><b>${esc(l.label)}</b><span>${/\d/.test(l.address) ? ext("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + " " + l.address), l.address) : esc(l.address)}</span></div></div>`).join("")}</div>` : ""}
       ${b.serves ? `<p class="muted">Serving ${esc(b.serves)}.</p>` : ""}
       <div class="estimate">
-        <div><span class="eyebrow">Get a free estimate</span><h3>${esc(b.legalName || name)}</h3><p>${[b.phone && `Call <a href="${telHref(b.phone)}">${esc(b.phone)}</a>`, b.hours, b.license].filter(Boolean).join(" · ")}</p></div>
+        <div><span class="eyebrow">${esc(b.ctaLabel || "Get a free estimate")}</span><h3>${esc(b.legalName || name)}</h3><p>${[b.phone && `Call <a href="${telHref(b.phone)}">${esc(b.phone)}</a>`, b.hours, b.license].filter(Boolean).join(" · ")}</p></div>
         <div class="biz-actions">${b.phone ? `<a class="btn btn-primary" href="${telHref(b.phone)}">Call ${esc(b.phone)}</a>` : ""}${b.website ? `<a class="btn btn-outline" href="${esc(b.website)}" rel="noopener" target="_blank">Visit ${esc(host(b.website))}</a>` : ""}</div>
       </div>
 
@@ -613,7 +613,7 @@ function spotlightPage(v) {
 ${guides.some((g) => g.business === v.business) ? `<section class="section section-alt"><div class="wrap"><div class="section-head"><div><span class="eyebrow">Also featuring ${esc(v.business)}</span><h2>Their price guides</h2></div></div>${cards(guides.filter((g) => g.business === v.business))}</div></section>` : ""}
 ${band}`;
   const ld = [crumbsLd(trail), videoLd(v)];
-  if (b.website) ld.push({ "@context": "https://schema.org", "@type": "GeneralContractor", name, url: b.website, telephone: b.phone, ...(locs.filter((l) => /\d/.test(l.address)).length ? { address: locs.filter((l) => /\d/.test(l.address)).map((l) => l.address) } : {}), ...(v.award ? { award: `Vibe Check: Passed, Local Vibe Check Business Spotlight ${YEAR}` } : {}) });
+  if (b.website) ld.push({ "@context": "https://schema.org", "@type": b.schemaType || "GeneralContractor", name, url: b.website, telephone: b.phone, ...(locs.filter((l) => /\d/.test(l.address)).length ? { address: locs.filter((l) => /\d/.test(l.address)).map((l) => l.address) } : {}), ...(v.award ? { award: `Vibe Check: Passed, Local Vibe Check Business Spotlight ${YEAR}` } : {}) });
   return layout({ title: `Business Spotlight: ${name} | ${site.name}`, description: `${name}: ${(v.parsed.intro[0] || "").replace(/\s+On this Local Vibe Check.*$/, "")} Watch the Local Vibe Check Business Spotlight. Vibe check: passed.`, canonical: v.url, body, ogImage: `https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg`, active: "/spotlight/", jsonld: ld });
 }
 
