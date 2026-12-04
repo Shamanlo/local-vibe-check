@@ -420,3 +420,4 @@ b, strong { font-weight: 700; }
 .quote cite, .pull-quote cite { display: block; font-style: normal; font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--teal-ink); }
 .pull-quote { margin: 34px 0; padding: 4px 0 4px 22px; border-left: 5px solid var(--teal-2); }
 .pull-quote p { font-size: 1.35rem; font-weight: 600; line-height: 1.45; color: var(--navy); margin: 0 0 8px; }
+.h-sub { display: block; font-family: var(--body); font-weight: 600; font-size: .95rem; text-transform: none; letter-spacing: 0; color: var(--teal-ink); margin-top: 6px; }

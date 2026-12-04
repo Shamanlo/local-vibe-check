@@ -223,5 +223,36 @@
     "summary": "Site review and design, permits and plan check, foundations, utilities and construction, from garage conversions to brand-new backyard homes.",
     "website": "https://adubuilderssantaclarita.pro/",
     "serves": "Valencia, Saugus, Newhall, Canyon Country, Sand Canyon, Stevenson Ranch, Castaic and beyond"
+  },
+  "MD Window Films": {
+    "logo": "/img/biz/md-window-films.png",
+    "type": "Window film contractor",
+    "summary": "A licensed window film contractor based in Santa Monica, protecting glass for homes and businesses across Greater Los Angeles since 2010. Armorcoat Certified Dealer.",
+    "website": "https://mdwindowfilms.com/",
+    "phone": "(310) 699-9691",
+    "license": "CA Lic. #1047382",
+    "hours": "Mon–Fri, 7:30 AM – 5 PM",
+    "rating": "5.0 stars on Google",
+    "locations": [
+      {
+        "label": "Santa Monica",
+        "address": "730 Arizona Ave, Santa Monica, CA 90401"
+      },
+      {
+        "label": "Los Angeles (new)",
+        "address": "2107 Crystal St, Los Angeles, CA 90039"
+      }
+    ],
+    "serves": "Santa Monica, Los Angeles and Greater Los Angeles",
+    "services": [
+      "Window security film",
+      "Anti-graffiti film",
+      "Window tinting",
+      "Solar window film",
+      "Frosted privacy glass",
+      "Skylight tinting",
+      "Residential & commercial"
+    ],
+    "schemaType": "HomeAndConstructionBusiness"
   }
 }

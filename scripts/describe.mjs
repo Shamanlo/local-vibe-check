@@ -26,7 +26,7 @@ export function splitItem(text) {
 
 const NOTE = /^(Prices|National averages|Iowa averages|The AI chat|All prices|Price ranges|Comparison|Every detail in this|Details from|Job footage|Footage)|ballpark|as published|placeholder|Map data ©|courtesy of|Reviews via/i;
 const isListBlock = (block) => block.length > 1 && block.slice(1).some(isList);
-const isList = (l) => /^(•|-|\d+\.)\s+/.test(l) || /^⭐/u.test(l) || (EMOJI_LEAD.test(l) && /:/.test(l) && !CTA_START.test(l) && !CONTACT.test(l));
+const isList = (l) => /^(•|-|\d+\.)\s+/.test(l) || /^⭐/u.test(l) || /^["“].+["”]/.test(l) || (EMOJI_LEAD.test(l) && /:/.test(l) && !CTA_START.test(l) && !CONTACT.test(l));
 // A customer quote: "..." – Name, or "..." (Name)
 const QUOTE = /^(["“].*["”])\s*(?:[–—-]\s*(.+?)|\((.+?)\))?\s*$/;
 const emptyCta = () => ({ heading: "", lines: [], phone: "", website: "", email: "", hours: "", address: [], serving: "", features: [] });

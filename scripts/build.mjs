@@ -303,6 +303,11 @@ function textBlock(s, tag = "h3") {
   if (q) return `<blockquote class="pull-quote"><p>${esc(q[1])}</p>${q[2] || q[3] ? `<cite>${esc(q[2] || q[3])}</cite>` : ""}</blockquote>`;
   return s.heading ? `<${tag}>${esc(s.heading)}</${tag}><p>${money(cap(s.text))}</p>` : `<p>${money(cap(s.text))}</p>`;
 }
+// "Heading (detail)" -> heading with the detail as a small subtitle.
+const headingWithSub = (h) => {
+  const m = String(h).match(/^(.*?)\s*\(([^()]+)\)$/);
+  return m ? `${esc(m[1])}<span class="h-sub">${esc(m[2])}</span>` : esc(h);
+};
 // The first intro paragraph that isn't just "Business Spotlight: Name."
 const ledeOf = (v) => v.parsed.intro.find((p) => !/^Business Spotlight:/i.test(p)) || v.parsed.intro[0] || "";
 
@@ -595,7 +600,7 @@ function spotlightPage(v) {
       ${b.services ? `<h2>What they do</h2><ul class="chips">${b.services.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>${inVideo ? `<p class="muted">In this video: ${esc(inVideo)}</p>` : ""}` : ""}
       ${chaptersBlock(v)}
       ${how ? `<h2>How it works</h2><ol class="step-list">${how.items.map((it) => `<li><b>${esc(it.label)}</b><span>${esc(it.value)}</span></li>`).join("")}</ol>` : ""}
-      ${extra.map((s) => s.type === "text" ? textBlock(s, "h2") : `<h2>${esc(s.heading)}</h2>${s.quotes ? quotesBlock(s) : bulletList(s)}${s.foot.length ? `<p class="foot">${s.foot.map(money).join(" ")}</p>` : ""}`).join("\n      ")}
+      ${extra.map((s) => s.type === "text" ? textBlock(s, "h2") : `<h2>${headingWithSub(s.heading)}</h2>${s.quotes ? quotesBlock(s) : bulletList(s)}${s.foot.length ? `<p class="foot">${s.foot.map(money).join(" ")}</p>` : ""}`).join("\n      ")}
       ${v.shortVid ? `<div class="short-inline"><div><span class="eyebrow">Short</span><h3>The quick version</h3><p>The whole spotlight in under a minute, ready to share.</p><a href="${v.shortVid.yt}" rel="noopener" target="_blank">Open on YouTube Shorts →</a></div>${shortCard(v.shortVid)}</div>` : ""}
       ${vibe ? `<h2>${esc(vibe.heading)}</h2><p class="big-quote">${esc(vibe.text.charAt(0).toUpperCase() + vibe.text.slice(1))}</p>` : ""}
       ${locs.length ? `<h2>Locations</h2><div class="locs">${locs.map((l) => `<div class="loc">${pinSvg("lc-" + slugify(l.label), "pin")}<div><b>${esc(l.label)}</b><span>${/\d/.test(l.address) ? ext("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + " " + l.address), l.address) : esc(l.address)}</span></div></div>`).join("")}</div>` : ""}
