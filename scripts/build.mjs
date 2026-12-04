@@ -223,7 +223,7 @@ const ytIcon = `<svg class="yt-ico" viewBox="0 0 24 24" aria-hidden="true"><path
 const orgLd = { "@context": "https://schema.org", "@type": "Organization", name: site.name, url: site.url, logo: site.url + "/img/icon-512.png", sameAs: [site.youtube] };
 const crumbsLd = (items) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map(([name, url], i) => ({ "@type": "ListItem", position: i + 1, name, item: site.url + url })) });
 const crumbsHtml = (items) => `<ol class="crumbs">${items.map(([n, u], i) => `<li>${i === items.length - 1 ? esc(n) : `<a href="${u}">${esc(n)}</a>`}</li>`).join("")}</ol>`;
-const videoLd = (v) => ({ "@context": "https://schema.org", "@type": "VideoObject", name: v.title, description: (v.parsed.intro[0] || v.headline).slice(0, 500), thumbnailUrl: v.og, uploadDate: v.published, ...(v.self ? {} : { embedUrl: `https://www.youtube.com/embed/${v.id}` }), contentUrl: v.yt, ...(v.duration ? { duration: "PT" + v.duration.replace(/^(\d+):(\d+)$/, "$1M$2S") } : {}) });
+const videoLd = (v) => ({ "@context": "https://schema.org", "@type": "VideoObject", name: v.title, description: (ledeOf(v) || v.headline).slice(0, 500), thumbnailUrl: v.og, uploadDate: v.published, ...(v.self ? {} : { embedUrl: `https://www.youtube.com/embed/${v.id}` }), contentUrl: v.yt, ...(v.duration ? { duration: "PT" + v.duration.replace(/^(\d+):(\d+)$/, "$1M$2S") } : {}) });
 
 // ---------- components ----------
 const waves = `<svg class="waves" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70c180-40 360-40 540 0s360 40 540 0 270-40 360-20v110H0z" fill="#7fd6cc" opacity=".55"/><path d="M0 100c200-36 420-30 640 4s440 34 800-18v54H0z" fill="#ffd3a1" opacity=".8"/><path d="M0 118c260-20 520-14 760 6s460 14 680-8v24H0z" fill="#2cb6bd" opacity=".35"/></svg>`;
@@ -293,10 +293,24 @@ function bulletList(sec) {
   const tag = sec.ordered ? "ol" : "ul";
   return `<${tag} class="${sec.ordered ? "numbered" : "checks"}">${sec.items.map((it) => `<li>${it.label ? `<b>${esc(it.label)}:</b> ` : ""}${money(it.label ? it.value + (it.detail ? ` (${it.detail})` : "") : it.text)}</li>`).join("")}</${tag}>`;
 }
+// Customer quotes ("..." – Name) as cards, and a lone quote paragraph as a pull quote.
+const QUOTE_TEXT = /^(["“].*["”])\s*(?:[–—-]\s*(.+?)|\((.+?)\))?\s*$/;
+function quotesBlock(sec) {
+  return `<div class="quotes">${sec.items.map((it) => `<blockquote class="quote"><p>${esc(it.value)}</p>${it.detail ? `<cite>${esc(it.detail)}</cite>` : ""}</blockquote>`).join("")}</div>`;
+}
+function textBlock(s, tag = "h3") {
+  const q = !s.heading && s.text.match(QUOTE_TEXT);
+  if (q) return `<blockquote class="pull-quote"><p>${esc(q[1])}</p>${q[2] || q[3] ? `<cite>${esc(q[2] || q[3])}</cite>` : ""}</blockquote>`;
+  return s.heading ? `<${tag}>${esc(s.heading)}</${tag}><p>${money(cap(s.text))}</p>` : `<p>${money(cap(s.text))}</p>`;
+}
+// The first intro paragraph that isn't just "Business Spotlight: Name."
+const ledeOf = (v) => v.parsed.intro.find((p) => !/^Business Spotlight:/i.test(p)) || v.parsed.intro[0] || "";
+
 function renderSections(v, skip) {
   return v.parsed.sections.filter((s) => s !== skip).map((s) => {
-    if (s.type === "text") return s.heading ? `<h3>${esc(s.heading)}</h3><p>${money(cap(s.text))}</p>` : `<p>${money(cap(s.text))}</p>`;
+    if (s.type === "text") return textBlock(s);
     const head = `<h3>${esc(s.heading)}${s.value ? ` <span class="h-value">${esc(s.value)}</span>` : ""}</h3>`;
+    if (s.quotes) return head + quotesBlock(s);
     const moneyRows = s.items.filter(isMoney).length;
     const body = !s.ordered && s.items.length > 1 && moneyRows === s.items.length && s.items.every((it) => it.label && it.value.length < 60) ? priceTable(s) : bulletList(s);
     return head + body + (s.foot.length ? `<p class="foot">${s.foot.map(money).join(" ")}</p>` : "");
@@ -387,7 +401,7 @@ ${spot ? `<section class="section spot-feature">
       <p class="vibe-line">Vibe check:</p>
       ${awardStamp()}
       <h2 class="spot-biz">${esc(spot.biz?.legalName || spot.headline)}</h2>
-      <p>${esc(spot.biz?.summary || spot.parsed.intro[1] || spot.parsed.intro[0] || "")}</p>
+      <p>${esc(spot.biz?.summary || ledeOf(spot))}</p>
       <div class="actions"><a class="btn btn-primary" href="${spot.url}">See the spotlight</a><a class="btn btn-ghost" href="/award/">About the award</a></div>
     </div>
     <div class="spot-media">
@@ -538,7 +552,7 @@ function spotlightIndex() {
 <section class="section"><div class="wrap">
   ${spotlights.map((s) => `<a class="spot-row" href="${s.url}">
     <img src="${s.thumb}" alt="" width="640" height="360" loading="lazy">
-    <div><span class="card-meta">${esc(s.placeLabel)} · ${fmtDate(s.published)}</span><h2>${esc(s.biz?.legalName || s.headline)}</h2><p>${esc(s.parsed.intro[0] || "")}</p><span class="pill pill-pass">${checkDot} Vibe check: passed</span></div>
+    <div><span class="card-meta">${esc(s.placeLabel)} · ${fmtDate(s.published)}</span><h2>${esc(s.biz?.legalName || s.headline)}</h2><p>${esc(s.biz?.summary || ledeOf(s))}</p><span class="pill pill-pass">${checkDot} Vibe check: passed</span></div>
   </a>`).join("")}
   <div class="nominate"><h2>Know a business that deserves a Local Vibe Check?</h2><p>Tell us in the comments on any of our videos. We read them all.</p><a class="btn btn-primary" href="${spotlights[0] ? spotlights[0].comment : site.youtube}" rel="noopener" target="_blank">Comment on YouTube</a></div>
 </div></section>
@@ -551,9 +565,9 @@ function spotlightPage(v) {
   const b = v.biz || {};
   const name = b.legalName || v.headline;
   const how = v.parsed.sections.find((s) => s.type === "list" && /how it works/i.test(s.heading));
-  // Any other lists in the description ("When a storm hits", "The Cuevas promise", ...).
-  const extra = v.parsed.sections.filter((s) => s.type === "list" && s !== how);
   const vibe = v.parsed.sections.find((s) => s.type === "text" && /vibe/i.test(s.heading));
+  // Everything else in the description, in order ("When a storm hits", reviews, an owner's quote, ...).
+  const extra = v.parsed.sections.filter((s) => s !== how && s !== vibe);
   const files = v.award ? awardFiles(v) : null;
   const sealTitle = `${v.business || name}: Vibe check passed. Local Vibe Check Business Spotlight ${YEAR}`;
   const locs = b.locations || [];
@@ -577,13 +591,13 @@ function spotlightPage(v) {
 <section class="section">
   <div class="wrap layout">
     <article class="prose">
-      ${v.parsed.intro.slice(1).filter((p) => !(b.services && /^What they build:/.test(p))).map((p, i) => `<p${i === 0 ? ' class="intro"' : ""}>${money(p)}</p>`).join("\n      ")}
+      ${v.parsed.intro.filter((p) => !/^Business Spotlight:/i.test(p) && !(b.services && /^What they build:/.test(p))).map((p, i) => `<p${i === 0 ? ' class="intro"' : ""}>${money(p)}</p>`).join("\n      ")}
       ${b.services ? `<h2>What they do</h2><ul class="chips">${b.services.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>${inVideo ? `<p class="muted">In this video: ${esc(inVideo)}</p>` : ""}` : ""}
       ${chaptersBlock(v)}
       ${how ? `<h2>How it works</h2><ol class="step-list">${how.items.map((it) => `<li><b>${esc(it.label)}</b><span>${esc(it.value)}</span></li>`).join("")}</ol>` : ""}
-      ${extra.map((s) => `<h2>${esc(s.heading)}</h2>${bulletList(s)}`).join("\n      ")}
-      ${v.shortVid ? `<div class="short-inline"><div><span class="eyebrow">Short</span><h3>The quick version</h3><p>The whole spotlight in under a minute. Easy to share with anyone looking for ${esc((b.type || "a pro").toLowerCase())} help.</p><a href="${v.shortVid.yt}" rel="noopener" target="_blank">Open on YouTube Shorts →</a></div>${shortCard(v.shortVid)}</div>` : ""}
-      ${vibe ? `<h2>The vibe from clients</h2><p class="big-quote">${esc(vibe.text.charAt(0).toUpperCase() + vibe.text.slice(1))}</p>` : ""}
+      ${extra.map((s) => s.type === "text" ? textBlock(s, "h2") : `<h2>${esc(s.heading)}</h2>${s.quotes ? quotesBlock(s) : bulletList(s)}${s.foot.length ? `<p class="foot">${s.foot.map(money).join(" ")}</p>` : ""}`).join("\n      ")}
+      ${v.shortVid ? `<div class="short-inline"><div><span class="eyebrow">Short</span><h3>The quick version</h3><p>The whole spotlight in under a minute, ready to share.</p><a href="${v.shortVid.yt}" rel="noopener" target="_blank">Open on YouTube Shorts →</a></div>${shortCard(v.shortVid)}</div>` : ""}
+      ${vibe ? `<h2>${esc(vibe.heading)}</h2><p class="big-quote">${esc(vibe.text.charAt(0).toUpperCase() + vibe.text.slice(1))}</p>` : ""}
       ${locs.length ? `<h2>Locations</h2><div class="locs">${locs.map((l) => `<div class="loc">${pinSvg("lc-" + slugify(l.label), "pin")}<div><b>${esc(l.label)}</b><span>${/\d/.test(l.address) ? ext("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + " " + l.address), l.address) : esc(l.address)}</span></div></div>`).join("")}</div>` : ""}
       ${b.serves ? `<p class="muted">Serving ${esc(b.serves)}.</p>` : ""}
       <div class="estimate">
@@ -622,7 +636,7 @@ ${guides.some((g) => g.business === v.business) ? `<section class="section secti
 ${band}`;
   const ld = [crumbsLd(trail), videoLd(v)];
   if (b.website) ld.push({ "@context": "https://schema.org", "@type": b.schemaType || "GeneralContractor", name, url: b.website, telephone: b.phone, ...(locs.filter((l) => /\d/.test(l.address)).length ? { address: locs.filter((l) => /\d/.test(l.address)).map((l) => l.address) } : {}), ...(v.award ? { award: `Vibe Check: Passed, Local Vibe Check Business Spotlight ${YEAR}` } : {}) });
-  return layout({ title: `Business Spotlight: ${name} | ${site.name}`, description: `${name}: ${(v.parsed.intro[0] || "").replace(/\s+On this Local Vibe Check.*$/, "")} Watch the Local Vibe Check Business Spotlight. Vibe check: passed.`, canonical: v.url, body, ogImage: v.og, active: "/spotlight/", jsonld: ld });
+  return layout({ title: `Business Spotlight: ${name} | ${site.name}`, description: `${name}: ${(b.summary || ledeOf(v)).replace(/\s+On this Local Vibe Check.*$/, "")} Watch the Local Vibe Check Business Spotlight. Vibe check: passed.`, canonical: v.url, body, ogImage: v.og, active: "/spotlight/", jsonld: ld });
 }
 
 function awardPage() {

@@ -4,7 +4,10 @@
 // full page without anyone retyping them.
 
 const LINK_EMOJI = /^(🔗|📊|🏆|▶️)\s*/u;
-const CTA_START = /^(📞|🛠️|🛠|📍)\s*/u;
+const CTA_START = /^(📞|🛠️|🛠|🔨|📍)\s*/u;
+// Contact lines (address, phone, web, email, hours) that can also sit right under a 🔗 link.
+const CONTACT = /^(📍|📞|🌐|✉️|🕗|🕒|🕘|⏰)/u;
+const EMOJI_RUN = /^(\p{Extended_Pictographic}\uFE0F?\s*)+/u;
 const EMOJI_LEAD = /^\p{Extended_Pictographic}️?\s*/u;
 const TIME = /^(\d{1,2}:)?\d{1,2}:\d{2}\s+/;
 const URL = /^https?:\/\/\S+$/;
@@ -21,9 +24,26 @@ export function splitItem(text) {
   return { label, value, detail, text };
 }
 
-const NOTE = /^(Prices|National averages|Iowa averages|The AI chat|All prices|Price ranges|Comparison|Every detail in this)|ballpark|as published|placeholder|Map data ©/i;
+const NOTE = /^(Prices|National averages|Iowa averages|The AI chat|All prices|Price ranges|Comparison|Every detail in this|Details from|Job footage|Footage)|ballpark|as published|placeholder|Map data ©|courtesy of|Reviews via/i;
 const isListBlock = (block) => block.length > 1 && block.slice(1).some(isList);
-const isList = (l) => /^(•|-|\d+\.)\s+/.test(l) || (EMOJI_LEAD.test(l) && /:/.test(l) && !CTA_START.test(l) && !/^(📍|🌐|✉️|🕗|📞)/u.test(l));
+const isList = (l) => /^(•|-|\d+\.)\s+/.test(l) || /^⭐/u.test(l) || (EMOJI_LEAD.test(l) && /:/.test(l) && !CTA_START.test(l) && !CONTACT.test(l));
+// A customer quote: "..." – Name, or "..." (Name)
+const QUOTE = /^(["“].*["”])\s*(?:[–—-]\s*(.+?)|\((.+?)\))?\s*$/;
+const emptyCta = () => ({ heading: "", lines: [], phone: "", website: "", email: "", hours: "", address: [], serving: "", features: [] });
+const PHONE = /\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}/;
+function contactLine(c, l) {
+  if (/^📞/u.test(l)) {
+    const ph = l.match(PHONE);
+    if (ph) c.phone = c.phone || ph[0];
+    const text = stripEmoji(l).replace(/:?\s*\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}.*$/, "").trim();
+    if (text && !c.heading && !/^\(?\d{3}/.test(text)) c.heading = text;
+  } else if (/^🌐/u.test(l)) c.website = c.website || (l.match(/https?:\/\/\S+/) || [""])[0];
+  else if (/^✉️/u.test(l)) c.email = stripEmoji(l);
+  else if (/^(🕗|🕒|🕘|⏰)/u.test(l)) c.hours = c.hours || stripEmoji(l);
+  else if (/^📍/u.test(l)) c.address.push(stripEmoji(l));
+  else return false;
+  return true;
+}
 
 export function parseDescription(desc = "") {
   const out = { intro: [], links: [], sections: [], cta: null, chapters: [], notes: [], hashtags: [], pick: null };
@@ -53,7 +73,10 @@ export function parseDescription(desc = "") {
     if (LINK_EMOJI.test(first) && block.some((l) => URL.test(l) || /https?:\/\//.test(l))) {
       for (let i = 0; i < block.length; i++) {
         const l = block[i];
-        if (!LINK_EMOJI.test(l)) continue;
+        if (!LINK_EMOJI.test(l)) {
+          if (CONTACT.test(l)) contactLine(out.cta || (out.cta = emptyCta()), l);
+          continue;
+        }
         const inline = l.match(/(https?:\/\/\S+)/);
         const label = stripEmoji(l.replace(/(https?:\/\/\S+)/, "")).replace(/:\s*$/, "");
         const url = inline ? inline[1] : URL.test(block[i + 1] || "") ? block[++i] : "";
@@ -70,7 +93,7 @@ export function parseDescription(desc = "") {
 
     // Call to action: starts at 📞/🛠️/📍 and runs until the chapters.
     if (startsCta || inCta) {
-      if (!out.cta) out.cta = { heading: "", lines: [], phone: "", website: "", email: "", hours: "", address: [], serving: "", features: [] };
+      if (!out.cta) out.cta = emptyCta();
       const c = out.cta;
       for (const l of block) {
         if (/^▶️/u.test(l) && /https?:\/\//.test(l)) {
@@ -78,16 +101,9 @@ export function parseDescription(desc = "") {
         } else if (/^🏆/u.test(l)) {
           out.pick = out.pick || stripEmoji(l).replace(/^.*?:\s*/, "");
           c.heading = c.heading || stripEmoji(l);
-        } else if (/^📞/u.test(l)) {
-          const ph = l.match(/\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}/);
-          if (ph) c.phone = c.phone || ph[0];
-          const text = stripEmoji(l).replace(/:\s*\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}.*$/, "").trim();
-          if (text && !c.heading && !/^\(?\d{3}/.test(text)) c.heading = text;
-        } else if (/^🌐/u.test(l)) c.website = c.website || (l.match(/https?:\/\/\S+/) || [""])[0];
-        else if (/^✉️/u.test(l)) c.email = stripEmoji(l);
-        else if (/^🕗/u.test(l)) c.hours = stripEmoji(l);
-        else if (/^📍/u.test(l)) c.address.push(stripEmoji(l));
-        else if (/^Serving\b/i.test(l)) c.serving = l.replace(/\.$/, "");
+        } else if (contactLine(c, l)) {
+          // address, phone, web, email or hours
+        } else if (/^Serving\b/i.test(l)) c.serving = l.replace(/\.$/, "");
         else if (/ · /.test(l)) c.features.push(...l.split(" · ").map((s) => s.trim()).filter(Boolean));
         else if (CTA_START.test(l) || /^🏆/u.test(l)) c.heading = c.heading || stripEmoji(l);
         else c.lines.push(l);
@@ -102,7 +118,11 @@ export function parseDescription(desc = "") {
       const head = first.match(/^(.*?):\s*(.*)$/);
       const items = [], foot = [];
       for (const l of block.slice(1)) {
-        if (isList(l)) items.push(splitItem(l.replace(/^(•|-|\d+\.)\s+/, "").replace(EMOJI_LEAD, "")));
+        if (isList(l)) {
+          const t = l.replace(/^(•|-|\d+\.)\s+/, "").replace(EMOJI_RUN, "");
+          const q = t.match(QUOTE);
+          items.push(q ? { label: "", value: q[1], detail: (q[2] || q[3] || "").trim(), text: t, quote: true } : splitItem(t));
+        }
         else if (items.length) foot.push(l);
         else items.push(splitItem(l));
       }
@@ -112,6 +132,7 @@ export function parseDescription(desc = "") {
         heading: head ? head[1] : first,
         value: head ? head[2] : "",
         items, foot,
+        quotes: items.length > 0 && items.every((it) => it.quote),
       });
       seenStructure = true;
       continue;
@@ -125,6 +146,8 @@ export function parseDescription(desc = "") {
     }
 
     const para = block.join(" ");
+    // "✅ Business: vibe check passed." is the video's sign-off; the page shows its own stamp.
+    if (/^✅/u.test(para) && /vibe check/i.test(para)) { out.verdict = stripEmoji(para); continue; }
     // "Label: sentence." paragraphs
     const kv = para.match(/^([A-Z][^:]{2,60}):\s+(.+)$/);
     if (kv && seenStructure) {

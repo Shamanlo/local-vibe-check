@@ -104,20 +104,34 @@
       "Concrete",
       "Remodels",
       "Water & fire damage restoration"
-    ]
+    ],
+    "schemaType": "RoofingContractor"
   },
   "A-1 Sewer Service": {
-    "type": "Drain cleaning & plumbing",
+    "type": "Sewer & drain service",
     "website": "https://a1seweriowacity.com/",
     "phone": "(319) 600-4224",
-    "rating": "5.0★ on Google",
+    "rating": "5.0 stars from 43 Google reviews",
     "hours": "Open 24/7 · no after-hours fees until 8 PM, weekends included",
     "locations": [
       {
         "label": "Iowa City",
         "address": "738 Bay Ridge Dr, Iowa City, IA 52246"
       }
-    ]
+    ],
+    "legalName": "A1 Sewer Service LLC",
+    "summary": "Locally owned sewer and drain experts in Iowa City, open 24/7, with 8+ years of hands-on sewer and drain experience.",
+    "serves": "Iowa City, Coralville, North Liberty, Cedar Rapids, Tiffin, Swisher, Kalona, West Liberty and Johnson, Linn, Iowa & Washington Counties",
+    "services": [
+      "Drain cleaning & hydro jetting",
+      "Sewer line repair & video inspection",
+      "Excavation",
+      "Sump pumps",
+      "Water heaters",
+      "Downspout lines",
+      "Sinks, disposals & leak detection"
+    ],
+    "schemaType": "Plumber"
   },
   "Window Film Marketing Agency": {
     "type": "Marketing agency",
@@ -154,17 +168,21 @@
   },
   "Loomey's Toys": {
     "type": "Toy store",
-    "summary": "Your neighborhood toy store dedicated to inspiring imagination through thoughtfully curated toys, meaningful gifts, and exceptional service.",
+    "summary": "A neighborhood toy store on Forest Avenue where families slow down, explore together, and discover toys that inspire creativity and imagination. Now with a second store at Palisades Village.",
     "website": "https://loomeystoys.com/",
     "phone": "(949) 715-8180",
-    "hours": "Mon–Tue & Thu–Fri, 11 AM – 6 PM · Sat, 9:30 AM – 5 PM · Sun, 10 AM – 3 PM · Closed Wednesdays",
+    "hours": "Laguna Beach: Mon–Tue & Thu–Fri, 11 AM – 6 PM · Sat, 9:30 AM – 5 PM · Sun, 10 AM – 3 PM · Closed Wednesdays",
     "locations": [
       {
         "label": "Laguna Beach",
         "address": "381 Forest Ave. #100A, Laguna Beach, CA 92651"
+      },
+      {
+        "label": "Pacific Palisades (Palisades Village)",
+        "address": "15275 W Sunset Blvd, Pacific Palisades, CA 90272"
       }
     ],
-    "serves": "Laguna Beach",
+    "serves": "Laguna Beach and Pacific Palisades",
     "logo": "/img/biz/loomeys-toys.png",
     "services": [
       "Complimentary gift wrapping",
@@ -175,5 +193,35 @@
     ],
     "ctaLabel": "Come say hello",
     "schemaType": "ToyStore"
+  },
+  "Deery Brothers Ford": {
+    "type": "Ford dealership",
+    "summary": "Iowa City's hometown Ford dealer: new and pre-owned Fords, in-house financing and trade-ins, and a service center with factory-trained technicians.",
+    "website": "https://www.deeryford.com/",
+    "phone": "(319) 337-4600",
+    "hours": "Mon–Thu, 8:30 AM – 7 PM · Fri, 8:30 AM – 6 PM · Sat, 8:30 AM – 5 PM",
+    "rating": "4.8 stars on Google",
+    "locations": [
+      {
+        "label": "Iowa City",
+        "address": "2343 Mormon Trek Blvd, Iowa City, IA 52246"
+      }
+    ],
+    "services": [
+      "New Fords: trucks, SUVs & EVs",
+      "Pre-owned & certified pre-owned",
+      "Financing & trade-ins",
+      "Service & genuine Ford parts",
+      "Free pickup & delivery for service",
+      "Mobile service van"
+    ],
+    "ctaLabel": "Stop by or call",
+    "schemaType": "AutoDealer"
+  },
+  "Santa Clarita ADU Builder Pros": {
+    "type": "ADU builder",
+    "summary": "Site review and design, permits and plan check, foundations, utilities and construction, from garage conversions to brand-new backyard homes.",
+    "website": "https://adubuilderssantaclarita.pro/",
+    "serves": "Valencia, Saugus, Newhall, Canyon Country, Sand Canyon, Stevenson Ranch, Castaic and beyond"
   }
 }
